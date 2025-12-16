@@ -1,4 +1,4 @@
-INSERT INTO services (title, description, slug) VALUES
-('Web Development', 'Build modern web applications with React & Spring Boot.', 'web-development'),
-('UI/UX Design', 'Design user-friendly and responsive interfaces.', 'ui-ux-design'),
-('Consulting', 'Provide expert advice for your tech projects.', 'consulting');
+INSERT INTO contact_messages (first_name, email, message, source)
+VALUES 
+('John Doe', 'john@example.com', 'I need a new website', 'contact_page'),
+('Alice Smith', 'alice@mail.com', NULL, 'footer_form');

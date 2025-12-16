@@ -1,8 +1,8 @@
-CREATE TABLE services (
-  id SERIAL PRIMARY KEY,
-  category VARCHAR(100) NOT NULL,
-  title VARCHAR(150) NOT NULL,
-  description TEXT,
-  icon VARCHAR(100),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    first_name STRING NOT NULL,
+    email STRING NOT NULL,
+    message STRING, -- optional for footer form
+    source STRING NOT NULL, -- "contact_page", "footer_form", "header_form"
+    created_at TIMESTAMPTZ DEFAULT now()
 );

@@ -1,110 +1,153 @@
-// src/components/Contact.jsx
-import React, { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { ArrowRight } from 'lucide-react'
 
-export default function Contact() {
-  const [form, setForm] = useState({ name: '', email: '', message: '' })
-  const [errors, setErrors] = useState({})
-  const [status, setStatus] = useState('') // '', 'sending', 'success', 'error'
+const Contact = () => {
+  const [firstName, setFirstName] = useState('')
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [emailValid, setEmailValid] = useState(true)
+  const [submitted, setSubmitted] = useState(false)
+  const [pageContent, setPageContent] = useState({ heading: '', subheading: '' })
 
-  function validate() {
-    const e = {}
-    if (!form.name.trim()) e.name = 'Name is required'
-    if (!form.email.trim()) e.email = 'Email is required'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Invalid email'
-    if (!form.message.trim()) e.message = 'Message is required'
-    return e
-  }
+  const validateEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 
-  async function handleSubmit(ev) {
-    ev.preventDefault()
-    const e = validate()
-    setErrors(e)
-    if (Object.keys(e).length) return
+  // Fetch content from backend
+  useEffect(() => {
+    const fetchContent = async () => {
+      try {
+        const res = await fetch('http://localhost:8080/api/contact/content')
+        const data = await res.json()
+        setPageContent({ heading: data.heading, subheading: data.subheading })
+      } catch (err) {
+        console.error('Failed to fetch contact page content:', err)
+      }
+    }
+    fetchContent()
+  }, [])
 
-    setStatus('sending')
-    try {
-      const res = await fetch('/api/contact', {
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    setTouched(true)
+    const isValid = validateEmail(email)
+    setEmailValid(isValid)
+
+    if (firstName.trim() && isValid && message.trim()) {
+      // Send user message to backend
+      fetch('http://localhost:8080/api/contact/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ firstName, email, message,source: "contact_page", source: "footer_form", source: "header_form"
+}),
       })
-      if (!res.ok) throw new Error(`Server responded ${res.status}`)
-      setStatus('success')
-      setForm({ name: '', email: '', message: '' })
-      setTimeout(() => setStatus(''), 4000)
-    } catch (err) {
-      console.error(err)
-      setStatus('error')
+        .then(res => res.json())
+        .then(() => setSubmitted(true))
+        .catch(err => console.error('Failed to submit message:', err))
     }
   }
 
   return (
-    <section style={{ padding: '40px 20px', maxWidth: 900, margin: '0 auto' }}>
-      <h2 style={{ textAlign: 'center', marginBottom: 20 }}>Contact Us</h2>
-
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          display: 'grid',
-          gap: 12,
-          gridTemplateColumns: '1fr 1fr',
-          alignItems: 'start',
-        }}
-      >
-        <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 300px' }}>
-            <label style={{ display: 'block', fontSize: 14, marginBottom: 6 }}>Name</label>
-            <input
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              style={{ width: '100%', padding: '10px', borderRadius: 6, border: '1px solid #d1d5db' }}
-            />
-            {errors.name && <div style={{ color: '#dc2626', marginTop: 6 }}>{errors.name}</div>}
-          </div>
-
-          <div style={{ flex: '1 1 300px' }}>
-            <label style={{ display: 'block', fontSize: 14, marginBottom: 6 }}>Email</label>
-            <input
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              style={{ width: '100%', padding: '10px', borderRadius: 6, border: '1px solid #d1d5db' }}
-            />
-            {errors.email && <div style={{ color: '#dc2626', marginTop: 6 }}>{errors.email}</div>}
-          </div>
+    <section id="contact" className="section-padding bg-transparent relative overflow-hidden">
+      <div className="max-w-5xl mx-auto px-6 md:px-12 lg:px-16">
+        <div className="mb-16 text-center">
+          <h2 className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight font-['Playfair_Display']">
+            <span className="bg-gradient-to-r from-pink-300 via-amber-200 to-sky-300 bg-clip-text text-transparent">
+              {pageContent.heading || "Let's Connect"}
+            </span>
+          </h2>
+          <p className="text-gray-400 text-lg md:text-xl mt-6 max-w-2xl mx-auto">
+            {pageContent.subheading || "Tell us about your project and we’ll get back within 24 hours."}
+          </p>
         </div>
 
-        <div style={{ gridColumn: '1 / -1' }}>
-          <label style={{ display: 'block', fontSize: 14, marginBottom: 6 }}>Message</label>
-          <textarea
-            value={form.message}
-            onChange={(e) => setForm({ ...form, message: e.target.value })}
-            rows={6}
-            style={{ width: '100%', padding: '10px', borderRadius: 6, border: '1px solid #d1d5db' }}
-          />
-          {errors.message && <div style={{ color: '#dc2626', marginTop: 6 }}>{errors.message}</div>}
-        </div>
-
-        <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button
-            type="submit"
-            disabled={status === 'sending'}
-            style={{
-              padding: '10px 18px',
-              borderRadius: 8,
-              border: 'none',
-              backgroundColor: '#4f46e5',
-              color: '#fff',
-              fontWeight: 600,
-              cursor: status === 'sending' ? 'not-allowed' : 'pointer',
-            }}
+        {submitted ? (
+          <div className="bg-white/5 rounded-3xl p-10 border border-white/10 shadow-lg shadow-black/40 text-center">
+            <p className="text-2xl font-semibold italic text-white">
+              Sweet. See you in the inbox!
+            </p>
+            <p className="text-gray-400 mt-4">We’ll reach out soon.</p>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="bg-black/30 border border-white/10 rounded-3xl p-8 md:p-12 flex flex-col gap-6 shadow-2xl shadow-black/40"
           >
-            {status === 'sending' ? 'Sending...' : 'Send Message'}
-          </button>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-black/40 border border-white/10 rounded-2xl px-4 py-3">
+                <label className="text-xs font-semibold uppercase tracking-[0.2em] text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-purple-300 to-sky-300 block mb-1">
+                  First Name
+                </label>
+                <input
+                  value={firstName}
+                  onChange={(e) => {
+                    setFirstName(e.target.value)
+                    setSubmitted(false)
+                  }}
+                  className="w-full bg-transparent text-white text-base placeholder:text-white/40 focus:outline-none"
+                  placeholder="Your name"
+                />
+              </div>
 
-          {status === 'success' && <div style={{ color: '#16a34a' }}>Message sent — thank you!</div>}
-          {status === 'error' && <div style={{ color: '#dc2626' }}>Something went wrong. Try again later.</div>}
-        </div>
-      </form>
+              <div className="bg-black/40 border border-white/10 rounded-2xl px-4 py-3">
+                <label className="text-xs font-semibold uppercase tracking-[0.2em] text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-purple-300 to-sky-300 block mb-1">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    if (touched) {
+                      setEmailValid(e.target.value === '' || validateEmail(e.target.value))
+                    }
+                    setSubmitted(false)
+                  }}
+                  onBlur={() => setTouched(true)}
+                  className="w-full bg-transparent text-white text-base placeholder:text-white/40 focus:outline-none"
+                  placeholder="you@example.com"
+                />
+                <p
+                  className={`text-xs mt-1 h-4 transition-opacity ${
+                    !emailValid && touched ? 'text-red-400 opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  Please enter a valid email address.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-black/40 border border-white/10 rounded-2xl px-4 py-3">
+              <label className="text-xs font-semibold uppercase tracking-[0.2em] text-transparent bg-clip-text bg-gradient-to-r from-pink-300 via-purple-300 to-sky-300 block mb-1">
+                Project Details
+              </label>
+              <textarea
+                value={message}
+                onChange={(e) => {
+                  setMessage(e.target.value)
+                  setSubmitted(false)
+                }}
+                className="w-full bg-transparent text-white text-base placeholder:text-white/40 focus:outline-none resize-none h-32"
+                placeholder="Tell us about your project goals, timeline, and budget..."
+              />
+            </div>
+
+            <div className="flex items-center gap-4">
+              <button
+                type="submit"
+                className="w-14 h-14 rounded-full border border-white/60 flex items-center justify-center text-white hover:bg-white/10 transition-colors"
+                aria-label="Submit"
+              >
+                <ArrowRight className="text-white" size={22} />
+              </button>
+              <p className="text-sm text-gray-400">
+                By submitting, you agree to receive communications from Nova Tech.
+              </p>
+            </div>
+          </form>
+        )}
+      </div>
     </section>
   )
 }
+
+export default Contact

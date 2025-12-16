@@ -20,6 +20,9 @@ WORKDIR /app
 ARG JAR_FILE=/workspace/target/*.jar
 COPY --from=build ${JAR_FILE} app.jar
 
+# ✅ copy CockroachDB certificate
+COPY src/main/resources/certs/ca.crt /app/certs/ca.crt
+
 # expose port
 EXPOSE 8080
 
